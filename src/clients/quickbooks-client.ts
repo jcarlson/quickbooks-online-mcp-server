@@ -107,16 +107,18 @@ export class QuickbooksClient {
     this.isAuthenticating = true;
     const port = 8000;
 
-    // The local server below receives the callback, so the authorize/exchange
-    // pair must use the localhost redirect even when QUICKBOOKS_REDIRECT_URI
-    // points elsewhere (e.g. the OAuth playground used for manual token
-    // generation). Intuit rejects the exchange if the redirect_uri does not
-    // match the one used in the authorize request.
+    // Intuit validates the authorize request's redirect_uri against the app's
+    // registered URIs, then validates the token exchange's redirect_uri against
+    // the one used to obtain the code — so both must use this.redirectUri
+    // (QUICKBOOKS_REDIRECT_URI), not the local listener's address. Production
+    // apps can't register a localhost URI at all, so a public redirect_uri
+    // (ngrok, or a small proxy like a Vercel function) that forwards back to
+    // this local server on `port` is expected in that case.
     const flowClient = new OAuthClient({
       clientId: this.clientId,
       clientSecret: this.clientSecret,
       environment: this.environment,
-      redirectUri: `http://localhost:${port}/callback`,
+      redirectUri: this.redirectUri,
     });
 
     return new Promise((resolve, reject) => {
